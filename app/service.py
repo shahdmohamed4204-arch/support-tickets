@@ -1,7 +1,10 @@
+
 from datetime import datetime
 from app.classifier import BaseClassifier
 from app.schemas import (Priority, Status, TicketCreate,
                          TicketOut, TicketUpdate)
+
+from app.utils import log_time, timer
 
 class TicketService:
     def __init__(self, classifier: BaseClassifier):
@@ -9,10 +12,12 @@ class TicketService:
         self._tickets: dict[int, TicketOut] = {}
         self._next_id = 1
 
+    @log_time
     def create(self, data: TicketCreate) -> TicketOut:
-        category, priority = self._classifier.classify(
-            f"{data.title} {data.description}"
-        )
+        with timer("classification"):
+            category, priority = self._classifier.classify(
+                f"{data.title} {data.description}"
+            )
         ticket = TicketOut(
             id=self._next_id, **data.model_dump(),
             status=Status.OPEN, priority=priority,
