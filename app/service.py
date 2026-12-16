@@ -1,16 +1,17 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from datetime import datetime
 from app.classifier import BaseClassifier
+from app.models import TicketModel
 from app.schemas import (Priority, Status, TicketCreate,
                          TicketOut, TicketUpdate)
-
 from app.utils import log_time, timer
 
+
 class TicketService:
-    def __init__(self, classifier: BaseClassifier):
+    def __init__(self, db: Session, classifier: BaseClassifier):
+        self._db = db
         self._classifier = classifier
-        self._tickets: dict[int, TicketOut] = {}
-        self._next_id = 1
 
     @log_time
     def create(self, data: TicketCreate) -> TicketOut:
@@ -18,34 +19,48 @@ class TicketService:
             category, priority = self._classifier.classify(
                 f"{data.title} {data.description}"
             )
-        ticket = TicketOut(
-            id=self._next_id, **data.model_dump(),
-            status=Status.OPEN, priority=priority,
-            category=category, created_at=datetime.now(),
+        ticket = TicketModel(
+            title=data.title,
+            description=data.description,
+            status=Status.OPEN.value,
+            priority=priority.value,
+            category=category.value,
         )
-        self._tickets[ticket.id] = ticket
-        self._next_id += 1
-        return ticket
+        self._db.add(ticket)
+        self._db.commit()
+        self._db.refresh(ticket)
+        return TicketOut.model_validate(ticket, from_attributes=True)
 
     def list(self, status: Status | None = None,
              priority: Priority | None = None) -> list[TicketOut]:
-        result = list(self._tickets.values())
+        stmt = select(TicketModel)
         if status:
-            result = [t for t in result if t.status == status]
+            stmt = stmt.where(TicketModel.status == status.value)
         if priority:
-            result = [t for t in result if t.priority == priority]
-        return result
+            stmt = stmt.where(TicketModel.priority == priority.value)
+        rows = self._db.scalars(stmt.order_by(TicketModel.id)).all()
+        return [TicketOut.model_validate(r, from_attributes=True) for r in rows]
 
     def get(self, ticket_id: int) -> TicketOut | None:
-        return self._tickets.get(ticket_id)
-
-    def update(self, ticket_id: int, data: TicketUpdate) -> TicketOut | None:
-        ticket = self._tickets.get(ticket_id)
+        ticket = self._db.get(TicketModel, ticket_id)
         if ticket is None:
             return None
-        updated = ticket.model_copy(update=data.model_dump(exclude_none=True))
-        self._tickets[ticket_id] = updated
-        return updated
+        return TicketOut.model_validate(ticket, from_attributes=True)
+
+    def update(self, ticket_id: int, data: TicketUpdate) -> TicketOut | None:
+        ticket = self._db.get(TicketModel, ticket_id)
+        if ticket is None:
+            return None
+        for field, value in data.model_dump(exclude_none=True).items():
+            setattr(ticket, field, value.value)
+        self._db.commit()
+        self._db.refresh(ticket)
+        return TicketOut.model_validate(ticket, from_attributes=True)
 
     def delete(self, ticket_id: int) -> bool:
-        return self._tickets.pop(ticket_id, None) is not None
+        ticket = self._db.get(TicketModel, ticket_id)
+        if ticket is None:
+            return False
+        self._db.delete(ticket)
+        self._db.commit()
+        return True
