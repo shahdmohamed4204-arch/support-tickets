@@ -31,3 +31,19 @@ def test_delete_ticket(client):
 
 def test_get_missing_ticket_returns_404(client):
     assert client.get("/tickets/9999").status_code == 404
+
+
+def test_pagination(client):
+    for i in range(5):
+        client.post("/tickets/", json={
+            "title": f"Ticket {i}",
+            "description": "General question",
+        })
+    first = client.get("/tickets/", params={"limit": 2, "offset": 0}).json()
+    second = client.get("/tickets/", params={"limit": 2, "offset": 2}).json()
+    assert [t["id"] for t in first] == [1, 2]
+    assert [t["id"] for t in second] == [3, 4]
+
+
+def test_limit_too_large_returns_422(client):
+    assert client.get("/tickets/", params={"limit": 500}).status_code == 422  
