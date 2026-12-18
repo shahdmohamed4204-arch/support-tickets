@@ -32,15 +32,17 @@ class TicketService:
         return TicketOut.model_validate(ticket, from_attributes=True)
 
     def list(self, status: Status | None = None,
-             priority: Priority | None = None) -> list[TicketOut]:
+             priority: Priority | None = None,
+             limit: int = 10, offset: int = 0) -> list[TicketOut]:
         stmt = select(TicketModel)
         if status:
             stmt = stmt.where(TicketModel.status == status.value)
         if priority:
             stmt = stmt.where(TicketModel.priority == priority.value)
-        rows = self._db.scalars(stmt.order_by(TicketModel.id)).all()
+        stmt = stmt.order_by(TicketModel.id).limit(limit).offset(offset)
+        rows = self._db.scalars(stmt).all()
         return [TicketOut.model_validate(r, from_attributes=True) for r in rows]
-
+    
     def get(self, ticket_id: int) -> TicketOut | None:
         ticket = self._db.get(TicketModel, ticket_id)
         if ticket is None:

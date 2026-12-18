@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.classifier import KeywordClassifier
@@ -23,9 +23,10 @@ def create_ticket(data: TicketCreate,
 @router.get("/", response_model=list[TicketOut])
 def list_tickets(status: Status | None = None,
                  priority: Priority | None = None,
+                 limit: int = Query(10, ge=1, le=100),
+                 offset: int = Query(0, ge=0),
                  service: TicketService = Depends(get_service)):
-    return service.list(status, priority)
-
+    return service.list(status, priority, limit, offset)
 
 @router.get("/{ticket_id}", response_model=TicketOut)
 def get_ticket(ticket_id: int,
