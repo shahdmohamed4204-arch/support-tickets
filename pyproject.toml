@@ -9,8 +9,10 @@ dependencies = [
    "alembic>=1.13",  
 ]
 
+
 [project.optional-dependencies]
 dev = ["pytest", "httpx", "mypy"]
+postgres = ["psycopg[binary]>=3.1"]
 
 [build-system]
 requires = ["setuptools>=61"]
