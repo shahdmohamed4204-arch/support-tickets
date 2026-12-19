@@ -2,7 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.classifier import BaseClassifier
-from app.models import TicketModel
+from app.models import TicketHistoryModel, TicketModel
 from app.schemas import (Priority, Status, TicketCreate,
                          TicketOut, TicketUpdate)
 from app.utils import log_time, timer
@@ -53,9 +53,19 @@ class TicketService:
         ticket = self._db.get(TicketModel, ticket_id)
         if ticket is None:
             return None
-        for field, value in data.model_dump(exclude_none=True).items():
-            setattr(ticket, field, value.value)
-        self._db.commit()
+        old_status = ticket.status
+        try:
+            for field, value in data.model_dump(exclude_none=True).items():
+                setattr(ticket, field, value.value)
+            if ticket.status != old_status:
+                self._db.add(TicketHistoryModel(
+                    ticket_id=ticket.id,
+                    action=f"status: {old_status} -> {ticket.status}",
+                ))
+            self._db.commit()
+        except Exception:
+            self._db.rollback()
+            raise
         self._db.refresh(ticket)
         return TicketOut.model_validate(ticket, from_attributes=True)
 

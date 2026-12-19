@@ -1,3 +1,7 @@
+from sqlalchemy import select
+
+from app.models import TicketHistoryModel
+
 def test_create_ticket_is_classified(client):
     r = client.post("/tickets/", json={
         "title": "Charged twice",
@@ -46,4 +50,25 @@ def test_pagination(client):
 
 
 def test_limit_too_large_returns_422(client):
-    assert client.get("/tickets/", params={"limit": 500}).status_code == 422  
+    assert client.get("/tickets/", params={"limit": 500}).status_code == 422
+
+def test_status_change_creates_history(client, db):
+    created = client.post("/tickets/", json={
+        "title": "Charged twice",
+        "description": "I need a refund",
+    }).json()
+    client.patch(f"/tickets/{created['id']}", json={"status": "closed"})
+
+    rows = db.scalars(select(TicketHistoryModel)).all()
+    assert len(rows) == 1
+    assert rows[0].action == "status: open -> closed"
+
+
+def test_priority_change_creates_no_history(client, db):
+    created = client.post("/tickets/", json={
+        "title": "Question",
+        "description": "How do I change my plan?",
+    }).json()
+    client.patch(f"/tickets/{created['id']}", json={"priority": "low"})
+
+    assert db.scalars(select(TicketHistoryModel)).all() == []     

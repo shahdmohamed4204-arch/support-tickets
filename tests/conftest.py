@@ -10,21 +10,22 @@ from app.main import app
 
 
 @pytest.fixture
-def client():
+def db():
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    TestingSession = sessionmaker(bind=engine, autoflush=False)
     Base.metadata.create_all(engine)
+    session = sessionmaker(bind=engine, autoflush=False)()
+    yield session
+    session.close()
 
+
+@pytest.fixture
+def client(db):
     def override_get_db():
-        db = TestingSession()
-        try:
-            yield db
-        finally:
-            db.close()
+        yield db
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as c:
