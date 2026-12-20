@@ -22,3 +22,10 @@ Then open http://127.0.0.1:8000/docs
 ```bash
 pytest
 ```
+## Run with Docker
+```bash
+docker compose up -d
+```
+Then open http://127.0.0.1:8000/docs (API + PostgreSQL, migrations run automatically).
+
+Stop with `docker compose down` (data is kept in a volume).
