@@ -8,6 +8,10 @@ from protos import classifier_pb2, classifier_pb2_grpc
 
 class ClassifierService(classifier_pb2_grpc.ClassifierServicer):
     def Classify(self, request, context):
+        if not request.text.strip():
+            context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT, "text must not be empty"
+            )
         category, priority = classify(request.text)
         return classifier_pb2.ClassifyResponse(
             category=category, priority=priority

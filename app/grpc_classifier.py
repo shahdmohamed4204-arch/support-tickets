@@ -5,6 +5,10 @@ from app.schemas import Category, Priority
 from protos import classifier_pb2, classifier_pb2_grpc
 
 
+class ClassifierUnavailableError(Exception):
+    pass
+
+
 class GrpcClassifier(BaseClassifier):
     def __init__(self, address: str, timeout: float = 2.0):
         channel = grpc.insecure_channel(address)
@@ -12,8 +16,18 @@ class GrpcClassifier(BaseClassifier):
         self._timeout = timeout
 
     def classify(self, text: str) -> tuple[Category, Priority]:
-        response = self._stub.Classify(
-            classifier_pb2.ClassifyRequest(text=text),
-            timeout=self._timeout,
-        )
+        try:
+            response = self._stub.Classify(
+                classifier_pb2.ClassifyRequest(text=text),
+                timeout=self._timeout,
+            )
+        except grpc.RpcError as exc:
+            if isinstance(exc, grpc.Call) and exc.code() in (
+                grpc.StatusCode.UNAVAILABLE,
+                grpc.StatusCode.DEADLINE_EXCEEDED,
+            ):
+                raise ClassifierUnavailableError(
+                    "Classifier service is unavailable"
+                ) from exc
+            raise
         return Category(response.category), Priority(response.priority)
