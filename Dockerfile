@@ -1,13 +1,16 @@
 FROM python:3.12-slim
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /code
 
 COPY pyproject.toml .
+RUN mkdir app && pip install --no-cache-dir ".[postgres]"
+
 COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini .
-
-RUN pip install --no-cache-dir ".[postgres]"
 
 EXPOSE 8000
 
