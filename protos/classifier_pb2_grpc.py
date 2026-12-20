@@ -39,6 +39,11 @@ class ClassifierStub:
                 request_serializer=protos_dot_classifier__pb2.ClassifyRequest.SerializeToString,
                 response_deserializer=protos_dot_classifier__pb2.ClassifyResponse.FromString,
                 _registered_method=True)
+        self.ClassifyMany = channel.stream_stream(
+                '/classifier.Classifier/ClassifyMany',
+                request_serializer=protos_dot_classifier__pb2.ClassifyRequest.SerializeToString,
+                response_deserializer=protos_dot_classifier__pb2.ClassifyResponse.FromString,
+                _registered_method=True)
 
 
 class ClassifierServicer:
@@ -50,11 +55,22 @@ class ClassifierServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def ClassifyMany(self, request_iterator, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_ClassifierServicer_to_server(servicer, server):
     rpc_method_handlers = {
             'Classify': grpc.unary_unary_rpc_method_handler(
                     servicer.Classify,
+                    request_deserializer=protos_dot_classifier__pb2.ClassifyRequest.FromString,
+                    response_serializer=protos_dot_classifier__pb2.ClassifyResponse.SerializeToString,
+            ),
+            'ClassifyMany': grpc.stream_stream_rpc_method_handler(
+                    servicer.ClassifyMany,
                     request_deserializer=protos_dot_classifier__pb2.ClassifyRequest.FromString,
                     response_serializer=protos_dot_classifier__pb2.ClassifyResponse.SerializeToString,
             ),
@@ -84,6 +100,33 @@ class Classifier:
             request,
             target,
             '/classifier.Classifier/Classify',
+            protos_dot_classifier__pb2.ClassifyRequest.SerializeToString,
+            protos_dot_classifier__pb2.ClassifyResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ClassifyMany(request_iterator,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.stream_stream(
+            request_iterator,
+            target,
+            '/classifier.Classifier/ClassifyMany',
             protos_dot_classifier__pb2.ClassifyRequest.SerializeToString,
             protos_dot_classifier__pb2.ClassifyResponse.FromString,
             options,
