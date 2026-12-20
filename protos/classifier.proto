@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package classifier;
+
+service Classifier {
+  rpc Classify (ClassifyRequest) returns (ClassifyResponse);
+}
+
+message ClassifyRequest {
+  string text = 1;
+  optional bytes image = 2;
+}
+
+message ClassifyResponse {
+  string category = 1;
+  string priority = 2;
+}

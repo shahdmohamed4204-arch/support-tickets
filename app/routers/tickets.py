@@ -1,8 +1,12 @@
+import os
+from functools import lru_cache
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from app.classifier import KeywordClassifier
+from app.classifier import BaseClassifier, KeywordClassifier
 from app.database import get_db
+from app.grpc_classifier import GrpcClassifier
 from app.schemas import (Priority, Status, TicketCreate,
                          TicketOut, TicketUpdate)
 from app.service import TicketService
@@ -10,8 +14,16 @@ from app.service import TicketService
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 
+@lru_cache
+def get_classifier() -> BaseClassifier:
+    address = os.getenv("CLASSIFIER_ADDR")
+    if address:
+        return GrpcClassifier(address)
+    return KeywordClassifier()
+
+
 def get_service(db: Session = Depends(get_db)) -> TicketService:
-    return TicketService(db, KeywordClassifier())
+    return TicketService(db, get_classifier())
 
 
 @router.post("/", response_model=TicketOut, status_code=201)

@@ -31,3 +31,10 @@ def client(db):
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+
+@pytest.fixture(autouse=True)
+def _use_keyword_classifier(monkeypatch):
+    from app.routers.tickets import get_classifier
+
+    monkeypatch.delenv("CLASSIFIER_ADDR", raising=False)
+    get_classifier.cache_clear()

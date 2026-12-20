@@ -9,6 +9,7 @@ COPY pyproject.toml .
 RUN mkdir app && pip install --no-cache-dir ".[postgres]"
 
 COPY app ./app
+COPY protos ./protos
 COPY alembic ./alembic
 COPY alembic.ini .
 
