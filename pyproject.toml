@@ -3,15 +3,16 @@ name = "support-tickets"
 version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = [
-   "fastapi>=0.110",
-   "uvicorn[standard]>=0.29",
-   "sqlalchemy>=2.0",  
-   "alembic>=1.13",  
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "grpcio>=1.62",
+    "protobuf>=4.25",
 ]
 
-
 [project.optional-dependencies]
-dev = ["pytest", "httpx", "mypy"]
+dev = ["pytest", "httpx", "mypy", "grpcio-tools>=1.62"]
 postgres = ["psycopg[binary]>=3.1"]
 
 [build-system]
@@ -19,4 +20,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["app*"]
+include = ["app*", "protos*", "classifier_service*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
