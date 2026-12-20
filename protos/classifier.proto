@@ -4,6 +4,7 @@ package classifier;
 
 service Classifier {
   rpc Classify (ClassifyRequest) returns (ClassifyResponse);
+  rpc ClassifyMany (stream ClassifyRequest) returns (stream ClassifyResponse); 
 }
 
 message ClassifyRequest {

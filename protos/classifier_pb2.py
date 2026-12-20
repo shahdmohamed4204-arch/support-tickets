@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x17protos/classifier.proto\x12\nclassifier\"=\n\x0f\x43lassifyRequest\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x12\n\x05image\x18\x02 \x01(\x0cH\x00\x88\x01\x01\x42\x08\n\x06_image\"6\n\x10\x43lassifyResponse\x12\x10\n\x08\x63\x61tegory\x18\x01 \x01(\t\x12\x10\n\x08priority\x18\x02 \x01(\t2S\n\nClassifier\x12\x45\n\x08\x43lassify\x12\x1b.classifier.ClassifyRequest\x1a\x1c.classifier.ClassifyResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x17protos/classifier.proto\x12\nclassifier\"=\n\x0f\x43lassifyRequest\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x12\n\x05image\x18\x02 \x01(\x0cH\x00\x88\x01\x01\x42\x08\n\x06_image\"6\n\x10\x43lassifyResponse\x12\x10\n\x08\x63\x61tegory\x18\x01 \x01(\t\x12\x10\n\x08priority\x18\x02 \x01(\t2\xa2\x01\n\nClassifier\x12\x45\n\x08\x43lassify\x12\x1b.classifier.ClassifyRequest\x1a\x1c.classifier.ClassifyResponse\x12M\n\x0c\x43lassifyMany\x12\x1b.classifier.ClassifyRequest\x1a\x1c.classifier.ClassifyResponse(\x01\x30\x01\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,6 +35,6 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_CLASSIFYREQUEST']._serialized_end=100
   _globals['_CLASSIFYRESPONSE']._serialized_start=102
   _globals['_CLASSIFYRESPONSE']._serialized_end=156
-  _globals['_CLASSIFIER']._serialized_start=158
-  _globals['_CLASSIFIER']._serialized_end=241
+  _globals['_CLASSIFIER']._serialized_start=159
+  _globals['_CLASSIFIER']._serialized_end=321
 # @@protoc_insertion_point(module_scope)
