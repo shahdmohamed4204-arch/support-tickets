@@ -6,12 +6,14 @@ from app.models import TicketHistoryModel, TicketModel
 from app.schemas import (Priority, Status, TicketCreate,
                          TicketOut, TicketUpdate)
 from app.utils import log_time, timer
-
+from app.events import EventPublisher, NoopPublisher
 
 class TicketService:
-    def __init__(self, db: Session, classifier: BaseClassifier):
+    def __init__(self, db: Session, classifier: BaseClassifier,
+                 publisher: EventPublisher | None = None):
         self._db = db
         self._classifier = classifier
+        self._publisher = publisher or NoopPublisher()
 
     @log_time
     def create(self, data: TicketCreate) -> TicketOut:
@@ -29,6 +31,12 @@ class TicketService:
         self._db.add(ticket)
         self._db.commit()
         self._db.refresh(ticket)
+        self._publisher.publish("ticket.created", {
+            "id": ticket.id,
+            "title": ticket.title,
+            "category": ticket.category,
+            "priority": ticket.priority,
+        })
         return TicketOut.model_validate(ticket, from_attributes=True)
 
     def list(self, status: Status | None = None,
