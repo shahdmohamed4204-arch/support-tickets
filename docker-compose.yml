@@ -31,6 +31,16 @@ services:
       context: .
       dockerfile: Dockerfile.classifier
 
+  notification:
+    build:
+      context: .
+      dockerfile: Dockerfile.notification
+    environment:
+      RABBITMQ_URL: amqp://tickets:tickets@rabbitmq:5672/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
   api:
     build: .
     environment:
