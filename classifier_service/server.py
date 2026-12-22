@@ -12,6 +12,11 @@ class ClassifierService(classifier_pb2_grpc.ClassifierServicer):
             context.abort(
                 grpc.StatusCode.INVALID_ARGUMENT, "text must not be empty"
             )
+        category, priority = classify(request.text)
+        return classifier_pb2.ClassifyResponse(
+            category=category, priority=priority
+        )
+
     def ClassifyMany(self, request_iterator, context):
         for request in request_iterator:
             if not request.text.strip():
@@ -21,11 +26,7 @@ class ClassifierService(classifier_pb2_grpc.ClassifierServicer):
             category, priority = classify(request.text)
             yield classifier_pb2.ClassifyResponse(
                 category=category, priority=priority
-            )      
-        category, priority = classify(request.text)
-        return classifier_pb2.ClassifyResponse(
-            category=category, priority=priority
-        )
+            )
 
 
 def serve(port: int = 50051) -> None:

@@ -15,6 +15,9 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: tickets
+      RABBITMQ_DEFAULT_PASS: tickets
     ports:
       - "15672:15672"
     healthcheck:
@@ -33,10 +36,13 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://tickets:tickets@db:5432/tickets
       CLASSIFIER_ADDR: classifier:50051
+      RABBITMQ_URL: amqp://tickets:tickets@rabbitmq:5672/
     ports:
       - "8000:8000"
     depends_on:
       db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       classifier:
         condition: service_started
