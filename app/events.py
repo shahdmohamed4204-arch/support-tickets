@@ -9,6 +9,19 @@ import pika
 logger = logging.getLogger(__name__)
 
 QUEUE = "ticket_events"
+DLX = "ticket_events.dlx"
+DEAD_QUEUE = "ticket_events.dead"
+QUEUE_ARGS = {
+    "x-dead-letter-exchange": DLX,
+    "x-dead-letter-routing-key": "dead",
+}
+
+
+def declare_topology(channel) -> None:
+    channel.exchange_declare(exchange=DLX, exchange_type="direct", durable=True)
+    channel.queue_declare(queue=DEAD_QUEUE, durable=True)
+    channel.queue_bind(queue=DEAD_QUEUE, exchange=DLX, routing_key="dead")
+    channel.queue_declare(queue=QUEUE, durable=True, arguments=QUEUE_ARGS)
 
 
 class EventPublisher:
@@ -35,7 +48,7 @@ class RabbitPublisher(EventPublisher):
             connection = pika.BlockingConnection(self._params)
             try:
                 channel = connection.channel()
-                channel.queue_declare(queue=QUEUE, durable=True)
+                declare_topology(channel)
                 channel.basic_publish(
                     exchange="",
                     routing_key=QUEUE,
