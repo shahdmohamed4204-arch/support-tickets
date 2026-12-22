@@ -10,6 +10,7 @@ from app.grpc_classifier import GrpcClassifier
 from app.schemas import (Priority, Status, TicketCreate,
                          TicketOut, TicketUpdate)
 from app.service import TicketService
+from app.events import get_publisher
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -23,7 +24,7 @@ def get_classifier() -> BaseClassifier:
 
 
 def get_service(db: Session = Depends(get_db)) -> TicketService:
-    return TicketService(db, get_classifier())
+    return TicketService(db, get_classifier(), get_publisher())
 
 
 @router.post("/", response_model=TicketOut, status_code=201)

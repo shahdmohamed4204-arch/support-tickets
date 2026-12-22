@@ -33,8 +33,11 @@ def client(db):
     app.dependency_overrides.clear()
 
 @pytest.fixture(autouse=True)
-def _use_keyword_classifier(monkeypatch):
+def _isolate_external_services(monkeypatch):
+    from app.events import get_publisher
     from app.routers.tickets import get_classifier
 
     monkeypatch.delenv("CLASSIFIER_ADDR", raising=False)
+    monkeypatch.delenv("RABBITMQ_URL", raising=False)
     get_classifier.cache_clear()
+    get_publisher.cache_clear()
