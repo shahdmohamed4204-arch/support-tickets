@@ -3,7 +3,7 @@ import grpc
 from app.classifier import BaseClassifier
 from app.schemas import Category, Priority
 from protos import classifier_pb2, classifier_pb2_grpc
-
+from app.utils import retry
 
 class ClassifierUnavailableError(Exception):
     pass
@@ -15,6 +15,7 @@ class GrpcClassifier(BaseClassifier):
         self._stub = classifier_pb2_grpc.ClassifierStub(channel)
         self._timeout = timeout
 
+    @retry(times=3, delay=0.2, exceptions=(ClassifierUnavailableError,))
     def classify(self, text: str) -> tuple[Category, Priority]:
         try:
             response = self._stub.Classify(
