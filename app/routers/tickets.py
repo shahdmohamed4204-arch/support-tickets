@@ -12,6 +12,7 @@ from app.schemas import (Priority, Status, TicketCreate,
 from app.service import TicketService
 from app.events import get_publisher
 from app.cache import get_cache
+from app.rate_limit import rate_limit
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -28,7 +29,8 @@ def get_service(db: Session = Depends(get_db)) -> TicketService:
     return TicketService(db, get_classifier(), get_publisher(), get_cache())
 
 
-@router.post("/", response_model=TicketOut, status_code=201)
+@router.post("/", response_model=TicketOut, status_code=201,
+             dependencies=[Depends(rate_limit)])
 def create_ticket(data: TicketCreate,
                   service: TicketService = Depends(get_service)):
     return service.create(data)
