@@ -34,10 +34,12 @@ def client(db):
 
 @pytest.fixture(autouse=True)
 def _isolate_external_services(monkeypatch):
+    from app.cache import get_cache
     from app.events import get_publisher
     from app.routers.tickets import get_classifier
 
-    monkeypatch.delenv("CLASSIFIER_ADDR", raising=False)
-    monkeypatch.delenv("RABBITMQ_URL", raising=False)
+    for name in ("CLASSIFIER_ADDR", "RABBITMQ_URL", "REDIS_URL"):
+        monkeypatch.delenv(name, raising=False)
     get_classifier.cache_clear()
     get_publisher.cache_clear()
+    get_cache.cache_clear()
