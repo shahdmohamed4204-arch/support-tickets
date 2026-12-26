@@ -25,11 +25,16 @@ def declare_topology(channel) -> None:
 
 
 def handle(event: dict) -> None:
+    d = event["data"]
     if event["type"] == "ticket.created":
-        d = event["data"]
         log.info(
             "New ticket #%s [%s / %s]: %s",
             d["id"], d["category"], d["priority"], d["title"],
+        )
+    elif event["type"] == "ticket.closed":
+        log.info(
+            "Ticket #%s closed (was %s): %s",
+            d["id"], d["previous_status"], d["title"],
         )
     else:
         log.info("Ignoring event type %s", event["type"])
