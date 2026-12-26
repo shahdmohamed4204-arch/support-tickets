@@ -13,6 +13,14 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   rabbitmq:
     image: rabbitmq:3-management
     environment:
@@ -47,10 +55,13 @@ services:
       DATABASE_URL: postgresql+psycopg://tickets:tickets@db:5432/tickets
       CLASSIFIER_ADDR: classifier:50051
       RABBITMQ_URL: amqp://tickets:tickets@rabbitmq:5672/
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy

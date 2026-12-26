@@ -11,6 +11,7 @@ from app.schemas import (Priority, Status, TicketCreate,
                          TicketOut, TicketUpdate)
 from app.service import TicketService
 from app.events import get_publisher
+from app.cache import get_cache
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -24,7 +25,7 @@ def get_classifier() -> BaseClassifier:
 
 
 def get_service(db: Session = Depends(get_db)) -> TicketService:
-    return TicketService(db, get_classifier(), get_publisher())
+    return TicketService(db, get_classifier(), get_publisher(), get_cache())
 
 
 @router.post("/", response_model=TicketOut, status_code=201)

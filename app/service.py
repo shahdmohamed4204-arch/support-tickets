@@ -7,14 +7,16 @@ from app.schemas import (Priority, Status, TicketCreate,
                          TicketOut, TicketUpdate)
 from app.utils import log_time, timer
 from app.events import EventPublisher, NoopPublisher
+from app.cache import Cache, NoopCache
 
 class TicketService:
     def __init__(self, db: Session, classifier: BaseClassifier,
-                 publisher: EventPublisher | None = None):
+                 publisher: EventPublisher | None = None,
+                 cache: Cache | None = None):
         self._db = db
         self._classifier = classifier
         self._publisher = publisher or NoopPublisher()
-
+        self._cache = cache or NoopCache()
     @log_time
     def create(self, data: TicketCreate) -> TicketOut:
         with timer("classification"):
@@ -52,13 +54,19 @@ class TicketService:
         return [TicketOut.model_validate(r, from_attributes=True) for r in rows]
     
     def get(self, ticket_id: int) -> TicketOut | None:
+        key = f"ticket:{ticket_id}"
+        cached = self._cache.get(key)
+        if cached is not None:
+            return TicketOut.model_validate(cached)
         ticket = self._db.get(TicketModel, ticket_id)
         if ticket is None:
             return None
-        return TicketOut.model_validate(ticket, from_attributes=True)
-
+        out = TicketOut.model_validate(ticket, from_attributes=True)
+        self._cache.set(key, out.model_dump(mode="json"))
+        return out
     def update(self, ticket_id: int, data: TicketUpdate) -> TicketOut | None:
         ticket = self._db.get(TicketModel, ticket_id)
+        self._cache.delete(f"ticket:{ticket_id}")
         if ticket is None:
             return None
         old_status = ticket.status
@@ -89,4 +97,5 @@ class TicketService:
             return False
         self._db.delete(ticket)
         self._db.commit()
-        return True
+        self._cache.delete(f"ticket:{ticket_id}")
+        return True    
