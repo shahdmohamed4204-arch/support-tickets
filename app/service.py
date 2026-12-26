@@ -75,8 +75,14 @@ class TicketService:
             self._db.rollback()
             raise
         self._db.refresh(ticket)
+        if ticket.status != old_status and ticket.status == Status.CLOSED.value:
+            self._publisher.publish("ticket.closed", {
+                "id": ticket.id,
+                "title": ticket.title,
+                "previous_status": old_status,
+            })
         return TicketOut.model_validate(ticket, from_attributes=True)
-
+    
     def delete(self, ticket_id: int) -> bool:
         ticket = self._db.get(TicketModel, ticket_id)
         if ticket is None:
