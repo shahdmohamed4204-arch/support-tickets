@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import Enum
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class Status(str, Enum):
     OPEN = "open"
@@ -20,7 +20,8 @@ class Category(str, Enum):
 class TicketCreate(BaseModel):
     title: str
     description: str
-
+class TicketBulkCreate(BaseModel):
+    tickets: list[TicketCreate] = Field(min_length=1, max_length=50)
 class TicketUpdate(BaseModel):
     status: Status | None = None
     priority: Priority | None = None

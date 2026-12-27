@@ -6,6 +6,9 @@ class BaseClassifier(ABC):
     def classify(self, text: str) -> tuple[Category, Priority]:
         ...
 
+    def classify_many(self, texts: list[str]) -> list[tuple[Category, Priority]]:
+        return [self.classify(t) for t in texts]
+
 class KeywordClassifier(BaseClassifier):
     def classify(self, text: str) -> tuple[Category, Priority]:
         text = text.lower()
