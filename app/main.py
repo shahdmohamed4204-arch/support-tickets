@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.grpc_classifier import ClassifierUnavailableError
+from app.grpc_classifier import ClassifierUnavailableError, InvalidInputError
 from app.routers import tickets
 
 app = FastAPI(title="Support Tickets API")
@@ -13,3 +13,8 @@ async def classifier_unavailable_handler(
     request: Request, exc: ClassifierUnavailableError
 ):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(InvalidInputError)
+async def invalid_input_handler(request: Request, exc: InvalidInputError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})

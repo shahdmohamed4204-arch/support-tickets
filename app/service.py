@@ -18,10 +18,10 @@ class TicketService:
         self._publisher = publisher or NoopPublisher()
         self._cache = cache or NoopCache()
     @log_time
-    def create(self, data: TicketCreate) -> TicketOut:
+    def create(self, data: TicketCreate, image: bytes | None = None) -> TicketOut:
         with timer("classification"):
             category, priority = self._classifier.classify(
-                f"{data.title} {data.description}"
+                f"{data.title} {data.description}", image
             )
         ticket = TicketModel(
             title=data.title,
