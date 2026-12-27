@@ -40,7 +40,41 @@ class TicketService:
             "priority": ticket.priority,
         })
         return TicketOut.model_validate(ticket, from_attributes=True)
-
+    @log_time
+    def create_many(self, items: list[TicketCreate]) -> list[TicketOut]:
+        with timer("bulk classification"):
+            results = self._classifier.classify_many(
+                [f"{i.title} {i.description}" for i in items]
+            )
+        tickets = [
+            TicketModel(
+                title=i.title,
+                description=i.description,
+                status=Status.OPEN.value,
+                priority=priority.value,
+                category=category.value,
+            )
+            for i, (category, priority) in zip(items, results)
+        ]
+        try:
+            self._db.add_all(tickets)
+            self._db.commit()
+        except Exception:
+            self._db.rollback()
+            raise
+        for ticket in tickets:
+            self._db.refresh(ticket)
+        created = [
+            TicketOut.model_validate(t, from_attributes=True) for t in tickets
+        ]
+        for out in created:
+            self._publisher.publish("ticket.created", {
+                "id": out.id,
+                "title": out.title,
+                "category": out.category.value,
+                "priority": out.priority.value,
+            })
+        return created
     def list(self, status: Status | None = None,
              priority: Priority | None = None,
              limit: int = 10, offset: int = 0) -> list[TicketOut]:

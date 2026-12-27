@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.classifier import BaseClassifier, KeywordClassifier
 from app.database import get_db
 from app.grpc_classifier import GrpcClassifier
-from app.schemas import (Priority, Status, TicketCreate,
+from app.schemas import (Priority, Status, TicketBulkCreate, TicketCreate,
                          TicketOut, TicketUpdate)
 from app.service import TicketService
 from app.events import get_publisher
@@ -34,7 +34,11 @@ def get_service(db: Session = Depends(get_db)) -> TicketService:
 def create_ticket(data: TicketCreate,
                   service: TicketService = Depends(get_service)):
     return service.create(data)
-
+@router.post("/bulk", response_model=list[TicketOut], status_code=201,
+             dependencies=[Depends(rate_limit)])
+def create_tickets_bulk(data: TicketBulkCreate,
+                        service: TicketService = Depends(get_service)):
+    return service.create_many(data.tickets)
 
 @router.get("/", response_model=list[TicketOut])
 def list_tickets(status: Status | None = None,
