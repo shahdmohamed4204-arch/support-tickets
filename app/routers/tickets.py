@@ -1,7 +1,8 @@
 import os
 from functools import lru_cache
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import (APIRouter, Depends, File, Form, HTTPException, Query,
+                     Response, UploadFile)
 from sqlalchemy.orm import Session
 
 from app.classifier import BaseClassifier, KeywordClassifier
@@ -15,7 +16,8 @@ from app.cache import get_cache
 from app.rate_limit import rate_limit
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
-
+MAX_IMAGE_BYTES = 3 * 1024 * 1024
+ALLOWED_IMAGE_TYPES = {"image/png", "image/jpeg"}
 
 @lru_cache
 def get_classifier() -> BaseClassifier:
@@ -39,7 +41,22 @@ def create_ticket(data: TicketCreate,
 def create_tickets_bulk(data: TicketBulkCreate,
                         service: TicketService = Depends(get_service)):
     return service.create_many(data.tickets)
-
+@router.post("/with-image", response_model=TicketOut, status_code=201,
+             dependencies=[Depends(rate_limit)])
+def create_ticket_with_image(
+    title: str = Form(...),
+    description: str = Form(...),
+    image: UploadFile = File(...),
+    service: TicketService = Depends(get_service),
+):
+    if image.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(415, "Only PNG and JPEG images are supported")
+    content = image.file.read(MAX_IMAGE_BYTES + 1)
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(413, "Image is too large (max 3 MB)")
+    return service.create(
+        TicketCreate(title=title, description=description), image=content
+    )
 @router.get("/", response_model=list[TicketOut])
 def list_tickets(status: Status | None = None,
                  priority: Priority | None = None,
