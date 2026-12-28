@@ -16,6 +16,7 @@ spec:
         - name: api
           image: support-tickets-api:latest
           imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
           envFrom:
             - configMapRef:
                 name: app-config

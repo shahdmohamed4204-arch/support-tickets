@@ -1,13 +1,4 @@
-apiVersion: v1
-kind: Secret
-metadata:
-  name: postgres-secret
-type: Opaque
-stringData:
-  POSTGRES_USER: tickets
-  POSTGRES_PASSWORD: tickets
-  POSTGRES_DB: tickets
----
+
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
