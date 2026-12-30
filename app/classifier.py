@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
+
 from app.schemas import Category, Priority
+
 
 class BaseClassifier(ABC):
     @abstractmethod
