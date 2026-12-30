@@ -469,3 +469,80 @@ def test_logout_revokes_session(anonymous_client):
 
     after_logout = authenticated_client.get("/tickets/")
     assert after_logout.status_code == 401
+
+
+def test_bulk_rejects_request_without_token(anonymous_client):
+    response = anonymous_client.post(
+        "/tickets/bulk",
+        json={
+            "tickets": [
+                {
+                    "title": "Ticket 1",
+                    "description": "Help me",
+                }
+            ]
+        },
+    )
+    assert response.status_code == 401
+
+
+def test_image_upload_rejects_request_without_token(anonymous_client):
+    response = anonymous_client.post(
+        "/tickets/with-image",
+        data={
+            "title": "Image ticket",
+            "description": "I need help",
+        },
+        files={
+            "image": ("test.png", b"fake-image", "image/png")
+        },
+    )
+    assert response.status_code == 401
+
+
+def test_user_bulk_tickets_belong_to_current_user(
+    client, db, make_token
+):
+    from app.models import TicketModel, UserModel
+
+    user = UserModel(
+        email="bulk-user@example.com",
+        full_name="Bulk User",
+        password_hash="test-hash",
+        role="user",
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    token = make_token(user.id)
+    client.headers.update({
+        "Authorization": f"Bearer {token}"
+    })
+
+    response = client.post(
+        "/tickets/bulk",
+        json={
+            "tickets": [
+                {
+                    "title": "My ticket 1",
+                    "description": "First request",
+                },
+                {
+                    "title": "My ticket 2",
+                    "description": "Second request",
+                },
+            ]
+        },
+    )
+
+    assert response.status_code == 201
+
+    tickets = client.get("/tickets/").json()
+    assert len(tickets) == 2
+
+    stored_tickets = db.query(TicketModel).all()
+
+    assert len(stored_tickets) == 2
+    assert all(ticket.owner_id == user.id for ticket in stored_tickets)

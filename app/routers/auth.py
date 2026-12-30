@@ -1,6 +1,6 @@
 
+from collections.abc import Callable
 from datetime import datetime, timezone
-from typing import Callable
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -11,12 +11,12 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import UserModel
-from app.schemas import UserCreate, UserLogin, UserResponse, TokenResponse
+from app.schemas import TokenResponse, UserCreate, UserLogin, UserResponse
 from app.security import (
-    hash_password,
-    verify_password,
     create_access_token,
     decode_access_token,
+    hash_password,
+    verify_password,
 )
 from app.sessions import (
     SessionStore,

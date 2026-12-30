@@ -2,20 +2,35 @@
 import os
 from functools import lru_cache
 
-from fastapi import ( APIRouter, Depends, File, Form, HTTPException, Query,  Response, UploadFile,)
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+)
 from sqlalchemy.orm import Session
 
+from app.cache import get_cache
 from app.classifier import BaseClassifier, KeywordClassifier
 from app.database import get_db
-from app.grpc_classifier import GrpcClassifier
-from app.schemas import (Priority,Status,TicketBulkCreate, TicketCreate, TicketOut, TicketUpdate,)
-from app.service import TicketService
 from app.events import get_publisher
-from app.cache import get_cache
-from app.rate_limit import rate_limit
+from app.grpc_classifier import GrpcClassifier
 from app.models import UserModel
+from app.rate_limit import rate_limit
 from app.routers.auth import get_current_user, require_roles
-
+from app.schemas import (
+    Priority,
+    Status,
+    TicketBulkCreate,
+    TicketCreate,
+    TicketOut,
+    TicketUpdate,
+)
+from app.service import TicketService
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 

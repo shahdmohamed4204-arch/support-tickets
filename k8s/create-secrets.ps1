@@ -16,6 +16,7 @@ if ($LASTEXITCODE -eq 0) {
 
 $pg = New-Password
 $rb = New-Password
+$jwt = New-Password
 
 kubectl create secret generic postgres-secret -n $Namespace `
     --from-literal=POSTGRES_USER=tickets `
@@ -28,4 +29,5 @@ kubectl create secret generic rabbitmq-secret -n $Namespace `
 
 kubectl create secret generic app-secret -n $Namespace `
     --from-literal=DATABASE_URL="postgresql+psycopg://tickets:$pg@postgres:5432/tickets" `
-    --from-literal=RABBITMQ_URL="amqp://tickets:$rb@rabbitmq:5672/"
+    --from-literal=RABBITMQ_URL="amqp://tickets:$rb@rabbitmq:5672/" `
+    --from-literal=JWT_SECRET_KEY=$jwt

@@ -2,6 +2,7 @@ from sqlalchemy import select
 
 from app.models import TicketHistoryModel
 
+
 def test_create_ticket_is_classified(client):
     r = client.post("/tickets/", json={
         "title": "Charged twice",

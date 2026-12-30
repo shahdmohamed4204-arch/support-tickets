@@ -2,7 +2,9 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.cache import Cache, NoopCache
 from app.classifier import BaseClassifier
+from app.events import EventPublisher, NoopPublisher
 from app.models import TicketHistoryModel, TicketModel
 from app.schemas import (
     Priority,
@@ -12,8 +14,6 @@ from app.schemas import (
     TicketUpdate,
 )
 from app.utils import log_time, timer
-from app.events import EventPublisher, NoopPublisher
-from app.cache import Cache, NoopCache
 
 
 class TicketService:
@@ -29,6 +29,9 @@ class TicketService:
         self._publisher = publisher or NoopPublisher()
         self._cache = cache or NoopCache()
 
+    @staticmethod
+    def _to_ticket_out(ticket: TicketModel) -> TicketOut:
+      return TicketOut.model_validate(ticket, from_attributes=True)
     @log_time
     def create(
         self,
@@ -61,7 +64,7 @@ class TicketService:
             "priority": ticket.priority,
         })
 
-        return TicketOut.model_validate(ticket, from_attributes=True)
+        return self._to_ticket_out(ticket)
 
     @log_time
     def create_many(
@@ -96,10 +99,7 @@ class TicketService:
         for ticket in tickets:
             self._db.refresh(ticket)
 
-        created = [
-            TicketOut.model_validate(ticket, from_attributes=True)
-            for ticket in tickets
-        ]
+        created = [self._to_ticket_out(ticket) for ticket in tickets]
 
         for out in created:
             self._publisher.publish("ticket.created", {
@@ -134,10 +134,7 @@ class TicketService:
 
         rows = self._db.scalars(stmt).all()
 
-        return [
-            TicketOut.model_validate(row, from_attributes=True)
-            for row in rows
-        ]
+        return [self._to_ticket_out(row) for row in rows]
 
     def get(
         self,
@@ -160,7 +157,7 @@ class TicketService:
         if cached is not None:
             return TicketOut.model_validate(cached)
 
-        out = TicketOut.model_validate(ticket, from_attributes=True)
+        out = self._to_ticket_out(ticket)
         self._cache.set(key, out.model_dump(mode="json"))
 
         return out
@@ -206,7 +203,7 @@ class TicketService:
                 "previous_status": old_status,
             })
 
-        return TicketOut.model_validate(ticket, from_attributes=True)
+        return self._to_ticket_out(ticket)
 
     def delete(self, ticket_id: int) -> bool:
         ticket = self._db.get(TicketModel, ticket_id)

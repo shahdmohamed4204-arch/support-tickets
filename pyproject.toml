@@ -30,3 +30,14 @@ include = ["app*", "protos*", "classifier_service*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[tool.ruff]
+extend-exclude = [
+    "alembic",
+    "protos/classifier_pb2.py",
+    "protos/classifier_pb2.pyi",
+    "protos/classifier_pb2_grpc.py",
+]
+
+[tool.ruff.lint]
+ignore = ["B008"]
